@@ -156,8 +156,8 @@ internal fun WorldbookScreen() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("世界书", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             Spacer(Modifier.width(10.dp))
-                            Box {
-                                OutlinedButton(onClick = { bookMenu = true }, modifier = Modifier.weight(1f)) {
+                            Box(Modifier.weight(1f)) {
+                                OutlinedButton(onClick = { bookMenu = true }, modifier = Modifier.fillMaxWidth()) {
                                     Text(selectedBook, maxLines = 1)
                                     Icon(Icons.Outlined.ArrowDropDown, null)
                                 }
@@ -524,7 +524,7 @@ private fun WorldbookEntryCard(
 }
 
 @Composable
-private fun SmallActionButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun RowScope.SmallActionButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         modifier = Modifier.height(34.dp).weight(1f),
