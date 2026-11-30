@@ -51,7 +51,7 @@ internal fun WorldbookScreen() {
     var activationRecursive by remember { mutableStateOf(true) }
     var search by remember { mutableStateOf("") }
     var sortMenu by remember { mutableStateOf(false) }
-    var sortMode by remember { mutableStateOf("默认顺序") }
+    var sortMode by remember { mutableStateOf("优先级") }
     var page by remember { mutableIntStateOf(1) }
     var pageSize by remember { mutableIntStateOf(20) }
     var pageSizeMenu by remember { mutableStateOf(false) }
