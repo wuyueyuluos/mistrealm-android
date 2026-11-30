@@ -73,6 +73,7 @@ internal fun WorldbookScreen() {
     var moveTarget by remember { mutableStateOf<String?>(null) }
     var deleteEntry by remember { mutableStateOf<WorldbookEntryUi?>(null) }
     var showCreateBook by remember { mutableStateOf(false) }
+    var showDeleteBookConfirm by remember { mutableStateOf(false) }
     var newBookName by remember { mutableStateOf("") }
     var showCreateEntry by remember { mutableStateOf(false) }
     var newEntryName by remember { mutableStateOf("") }
@@ -190,10 +191,8 @@ internal fun WorldbookScreen() {
                                 selectedBook = name
                             }
                             SmallActionButton("删除", Icons.Outlined.DeleteOutline) {
-                                if (worldbooks.size > 1) {
-                                    worldbooks = worldbooks - selectedBook
-                                    selectedBook = worldbooks.first()
-                                } else notice("至少保留一个世界书")
+                                if (worldbooks.size > 1) showDeleteBookConfirm = true
+                                else notice("至少保留一个世界书")
                             }
                             SmallActionButton("刷新", Icons.Outlined.Refresh) { notice("列表已刷新") }
                         }
@@ -272,7 +271,12 @@ internal fun WorldbookScreen() {
                         entries = entries.toMutableList().apply { add(index + 1, duplicate) }
                         notice("已在当前世界书复制条目")
                     },
-                    onDelete = { deleteEntry = entry },
+                    onDelete = {
+                        entries = entries.filterNot { it.id == entry.id }
+                        expandedIds = expandedIds - entry.id
+                        advancedIds = advancedIds - entry.id
+                        notice("已删除条目")
+                    },
                     onMoveUp = {
                         val absolute = entries.indexOfFirst { it.id == entry.id }
                         if (index > 0 && absolute > 0) {
@@ -362,17 +366,19 @@ internal fun WorldbookScreen() {
         )
     }
 
-    deleteEntry?.let { target ->
+    if (showDeleteBookConfirm) {
         AlertDialog(
-            onDismissRequest = { deleteEntry = null },
-            title = { Text("删除条目？") },
-            text = { Text("确定删除「${target.name}」吗？此操作无法撤销。") },
+            onDismissRequest = { showDeleteBookConfirm = false },
+            title = { Text("删除世界书？") },
+            text = { Text("确定删除「$selectedBook」吗？此操作无法撤销。") },
             confirmButton = {
-                TextButton(onClick = { entries = entries.filterNot { it.id == target.id }; expandedIds = expandedIds - target.id; deleteEntry = null }) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
-                }
+                TextButton(onClick = {
+                    worldbooks = worldbooks - selectedBook
+                    selectedBook = worldbooks.first()
+                    showDeleteBookConfirm = false
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleteEntry = null }) { Text("取消") } }
+            dismissButton = { TextButton(onClick = { showDeleteBookConfirm = false }) { Text("取消") } }
         )
     }
 
@@ -457,9 +463,7 @@ private fun WorldbookEntryCard(
                 IconButton(onClick = onToggleExpanded, modifier = Modifier.size(28.dp)) {
                     Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "收起" else "展开", modifier = Modifier.size(19.dp))
                 }
-                IconButton(onClick = onMove, modifier = Modifier.size(30.dp)) { Icon(Icons.Outlined.DriveFileMove, "复制到其他世界书", modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = onCopy, modifier = Modifier.size(30.dp)) { Icon(Icons.Outlined.ContentCopy, "复制", modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) { Icon(Icons.Outlined.DeleteOutline, "删除", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) }
+
             }
 
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -489,8 +493,20 @@ private fun WorldbookEntryCard(
                         }
                     }
                 }
-                CompactNumberField("深度", entry.depth, modifier = Modifier.weight(0.65f)) { onUpdate(entry.copy(depth = it)) }
-                CompactNumberField("顺序", entry.order, modifier = Modifier.weight(0.75f)) { onUpdate(entry.copy(order = it)) }
+                CompactNumberField("深度", entry.depth, modifier = Modifier.weight(0.42f)) { onUpdate(entry.copy(depth = it)) }
+                CompactNumberField("顺序", entry.order, modifier = Modifier.weight(0.52f)) { onUpdate(entry.copy(order = it)) }
+                Spacer(Modifier.width(2.dp))
+                var actionsMenu by remember(entry.id) { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { actionsMenu = true }, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Outlined.MoreVert, "更多操作", modifier = Modifier.size(19.dp))
+                    }
+                    DropdownMenu(expanded = actionsMenu, onDismissRequest = { actionsMenu = false }) {
+                        DropdownMenuItem(text = { Text("移动到其他世界书") }, leadingIcon = { Icon(Icons.Outlined.DriveFileMove, null) }, onClick = { actionsMenu = false; onMove() })
+                        DropdownMenuItem(text = { Text("复制条目") }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, onClick = { actionsMenu = false; onCopy() })
+                        DropdownMenuItem(text = { Text("删除条目", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) }, onClick = { actionsMenu = false; onDelete() })
+                    }
+                }
             }
 
             if (expanded) {
@@ -504,7 +520,6 @@ private fun WorldbookEntryCard(
                     }
                 }
                 if (advancedExpanded) {
-                    CompactSettingRow("递归扫描", if (entry.recursive) "开启" else "关闭")
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("递归扫描", modifier = Modifier.weight(1f), fontSize = 12.sp)
                         Switch(checked = entry.recursive, onCheckedChange = { onUpdate(entry.copy(recursive = it)) })
