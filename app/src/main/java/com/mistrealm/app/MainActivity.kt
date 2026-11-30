@@ -126,6 +126,8 @@ private fun MistRealmApp() {
                     when {
                         selected != null && selected == Destination.Settings ->
                             SettingsScreen(dark, onDarkChange = { dark = it })
+                        selected == Destination.Worldbook ->
+                            WorldbookScreen()
                         selected != null ->
                             ModulePlaceholder(selected!!)
                         activeChat != null ->
