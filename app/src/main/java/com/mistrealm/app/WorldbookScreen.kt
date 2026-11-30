@@ -488,8 +488,32 @@ private fun WorldbookEntryCard(
                 Text("操作", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 Spacer(Modifier.weight(1f))
                 if (manualSort) {
-                    IconButton(onClick = onMoveUp, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.KeyboardArrowUp, "上移") }
-                    IconButton(onClick = onMoveDown, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.KeyboardArrowDown, "下移") }
+                    var dragDistance by remember(entry.id) { mutableFloatStateOf(0f) }
+                    Icon(
+                        Icons.Outlined.DragHandle,
+                        contentDescription = "长按拖动排序",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .pointerInput(entry.id, manualSort) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragEnd = { dragDistance = 0f },
+                                    onDragCancel = { dragDistance = 0f },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        dragDistance += amount.y
+                                        val threshold = 42.dp.toPx()
+                                        if (dragDistance > threshold) {
+                                            onMoveDown()
+                                            dragDistance = 0f
+                                        } else if (dragDistance < -threshold) {
+                                            onMoveUp()
+                                            dragDistance = 0f
+                                        }
+                                    }
+                                )
+                            }
+                    )
                 }
                 IconButton(onClick = onMove, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.DriveFileMove, "复制到其他世界书", modifier = Modifier.size(18.dp)) }
                 IconButton(onClick = onCopy, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.ContentCopy, "复制", modifier = Modifier.size(18.dp)) }
