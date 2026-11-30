@@ -33,6 +33,7 @@ private data class WorldbookEntryUi(
     val position: String = "角色定义之后",
     val depth: String = "4",
     val order: String = "100",
+    val priority: Int = 0,
     val recursive: Boolean = true,
     val preventFurther: Boolean = false
 )
@@ -79,6 +80,7 @@ internal fun WorldbookScreen() {
     val filtered = remember(entries, search, sortMode) {
         val base = entries.filter { search.isBlank() || it.name.contains(search, true) || it.keywords.contains(search, true) }
         when (sortMode) {
+            "优先级" -> base.sortedByDescending { it.priority }
             "标题 A-Z" -> base.sortedBy { it.name.lowercase() }
             "标题 Z-A" -> base.sortedByDescending { it.name.lowercase() }
             "深度升序" -> base.sortedBy { it.depth.toIntOrNull() ?: 0 }
@@ -489,38 +491,6 @@ private fun WorldbookEntryCard(
                 }
                 CompactNumberField("深度", entry.depth, modifier = Modifier.weight(0.65f)) { onUpdate(entry.copy(depth = it)) }
                 CompactNumberField("顺序", entry.order, modifier = Modifier.weight(0.75f)) { onUpdate(entry.copy(order = it)) }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                if (manualSort) {
-                    var dragDistance by remember(entry.id) { mutableFloatStateOf(0f) }
-                    Icon(
-                        Icons.Outlined.DragHandle,
-                        contentDescription = "长按拖动排序",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(30.dp)
-                            .pointerInput(entry.id, manualSort) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragEnd = { dragDistance = 0f },
-                                    onDragCancel = { dragDistance = 0f },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        dragDistance += amount.y
-                                        val threshold = 42.dp.toPx()
-                                        if (dragDistance > threshold) {
-                                            onMoveDown()
-                                            dragDistance = 0f
-                                        } else if (dragDistance < -threshold) {
-                                            onMoveUp()
-                                            dragDistance = 0f
-                                        }
-                                    }
-                                )
-                            }
-                    )
-                }
             }
 
             if (expanded) {
