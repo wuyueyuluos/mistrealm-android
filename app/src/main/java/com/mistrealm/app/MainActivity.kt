@@ -128,6 +128,8 @@ private fun MistRealmApp() {
                             SettingsScreen(dark, onDarkChange = { dark = it })
                         selected == Destination.Worldbook ->
                             WorldbookScreen()
+                        selected == Destination.Presets ->
+                            PresetsScreen()
                         selected != null ->
                             ModulePlaceholder(selected!!)
                         activeChat != null ->
