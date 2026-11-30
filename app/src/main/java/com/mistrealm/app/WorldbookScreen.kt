@@ -51,7 +51,6 @@ internal fun WorldbookScreen() {
     var search by remember { mutableStateOf("") }
     var sortMenu by remember { mutableStateOf(false) }
     var sortMode by remember { mutableStateOf("默认顺序") }
-    var manualSort by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(1) }
     var pageSize by remember { mutableIntStateOf(20) }
     var pageSizeMenu by remember { mutableStateOf(false) }
@@ -80,10 +79,14 @@ internal fun WorldbookScreen() {
     val filtered = remember(entries, search, sortMode) {
         val base = entries.filter { search.isBlank() || it.name.contains(search, true) || it.keywords.contains(search, true) }
         when (sortMode) {
-            "名称升序" -> base.sortedBy { it.name }
-            "名称降序" -> base.sortedByDescending { it.name }
+            "标题 A-Z" -> base.sortedBy { it.name.lowercase() }
+            "标题 Z-A" -> base.sortedByDescending { it.name.lowercase() }
+            "深度升序" -> base.sortedBy { it.depth.toIntOrNull() ?: 0 }
+            "深度降序" -> base.sortedByDescending { it.depth.toIntOrNull() ?: 0 }
             "顺序升序" -> base.sortedBy { it.order.toIntOrNull() ?: 0 }
             "顺序降序" -> base.sortedByDescending { it.order.toIntOrNull() ?: 0 }
+            "UID升序" -> base.sortedBy { it.id }
+            "UID降序" -> base.sortedByDescending { it.id }
             else -> base
         }
     }
@@ -178,6 +181,7 @@ internal fun WorldbookScreen() {
                             SmallActionButton("重命名", Icons.Outlined.Edit) { showCreateBook = true; newBookName = selectedBook }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SmallActionButton("增加条目", Icons.Outlined.NoteAdd) { showCreateEntry = true }
                             SmallActionButton("复制", Icons.Outlined.ContentCopy) {
                                 val name = "$selectedBook 副本"
                                 worldbooks = worldbooks + name
@@ -189,47 +193,34 @@ internal fun WorldbookScreen() {
                                     selectedBook = worldbooks.first()
                                 } else notice("至少保留一个世界书")
                             }
-                            SmallActionButton("增加条目", Icons.Outlined.NoteAdd) { showCreateEntry = true }
                             SmallActionButton("刷新", Icons.Outlined.Refresh) { notice("列表已刷新") }
                         }
-                        OutlinedTextField(
-                            value = search,
-                            onValueChange = { search = it; page = 1 },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
-                            placeholder = { Text("搜索条目名称或关键词", fontSize = 12.sp) },
-                            leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(18.dp)) },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodySmall,
-                            shape = RoundedCornerShape(11.dp)
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            OutlinedTextField(
+                                value = search,
+                                onValueChange = { search = it; page = 1 },
+                                modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                                placeholder = { Text("搜索条目", fontSize = 11.sp) },
+                                leadingIcon = { Icon(Icons.Outlined.Search, null, modifier = Modifier.size(17.dp)) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodySmall,
+                                shape = RoundedCornerShape(10.dp)
+                            )
                             Box {
-                                OutlinedButton(onClick = { sortMenu = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)) {
-                                    Icon(Icons.Outlined.Sort, null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(sortMode, fontSize = 11.sp)
-                                    Icon(Icons.Outlined.ArrowDropDown, null, modifier = Modifier.size(16.dp))
+                                OutlinedButton(onClick = { sortMenu = true }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 5.dp), modifier = Modifier.height(42.dp)) {
+                                    Icon(Icons.Outlined.Sort, null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(sortMode, fontSize = 10.sp, maxLines = 1)
+                                    Icon(Icons.Outlined.ArrowDropDown, null, modifier = Modifier.size(15.dp))
                                 }
                                 DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                                    listOf("默认顺序", "名称升序", "名称降序", "顺序升序", "顺序降序").forEach { mode ->
+                                    listOf("优先级", "自定义", "标题 A-Z", "标题 Z-A", "深度升序", "深度降序", "顺序升序", "顺序降序", "UID升序", "UID降序").forEach { mode ->
                                         DropdownMenuItem(text = { Text(mode) }, onClick = { sortMode = mode; sortMenu = false; page = 1 })
                                     }
                                 }
                             }
-                            OutlinedButton(
-                                onClick = { manualSort = !manualSort; sortMode = "默认顺序" },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Icon(Icons.Outlined.DragHandle, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (manualSort) "完成排序" else "手动排序", fontSize = 11.sp)
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Text("${filtered.size} 条", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         }
-                        if (manualSort) {
-                            Text("长按条目左侧拖动排序；仅调整当前页条目。", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
-                        }
+                        Text("${filtered.size} 条", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.align(Alignment.End))
                     }
                 }
 
@@ -265,7 +256,7 @@ internal fun WorldbookScreen() {
                     entry = entry,
                     expanded = expanded,
                     advancedExpanded = entry.id in advancedIds,
-                    manualSort = manualSort,
+                    manualSort = sortMode == "自定义",
                     onToggleExpanded = {
                         expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
                     },
@@ -436,13 +427,13 @@ private fun WorldbookEntryCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    entry.name,
-                    modifier = Modifier.weight(1f).clickable { onToggleExpanded() },
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    maxLines = 1
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BasicTextField(
+                    value = entry.name,
+                    onValueChange = { onUpdate(entry.copy(name = it)) },
+                    modifier = Modifier.width(112.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 7.dp),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 )
                 Row(
                     Modifier.clip(RoundedCornerShape(9.dp)).background(
@@ -461,31 +452,46 @@ private fun WorldbookEntryCard(
                     modifier = Modifier.height(30.dp).width(42.dp),
                     thumbContent = null
                 )
-                IconButton(onClick = onToggleExpanded, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = onToggleExpanded, modifier = Modifier.size(28.dp)) {
                     Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "收起" else "展开", modifier = Modifier.size(19.dp))
                 }
+                IconButton(onClick = onMove, modifier = Modifier.size(30.dp)) { Icon(Icons.Outlined.DriveFileMove, "复制到其他世界书", modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = onCopy, modifier = Modifier.size(30.dp)) { Icon(Icons.Outlined.ContentCopy, "复制", modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) { Icon(Icons.Outlined.DeleteOutline, "删除", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("插入", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (manualSort) {
+                    var dragDistance by remember(entry.id) { mutableFloatStateOf(0f) }
+                    Icon(Icons.Outlined.DragHandle, contentDescription = "长按拖动排序", tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(30.dp).padding(bottom = 4.dp).pointerInput(entry.id, manualSort) {
+                            detectDragGesturesAfterLongPress(onDragEnd = { dragDistance = 0f }, onDragCancel = { dragDistance = 0f }, onDrag = { change, amount ->
+                                change.consume(); dragDistance += amount.y; val threshold = 42.dp.toPx()
+                                if (dragDistance > threshold) { onMoveDown(); dragDistance = 0f }
+                                else if (dragDistance < -threshold) { onMoveUp(); dragDistance = 0f }
+                            })
+                        }
+                }
                 var positionMenu by remember(entry.id) { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { positionMenu = true }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp), modifier = Modifier.height(31.dp)) {
-                        Text(entry.position, fontSize = 10.sp, maxLines = 1)
-                        Icon(Icons.Outlined.ArrowDropDown, null, modifier = Modifier.size(14.dp))
-                    }
-                    DropdownMenu(expanded = positionMenu, onDismissRequest = { positionMenu = false }) {
-                        listOf("角色定义之前", "角色定义之后", "作者注释之前", "作者注释之后", "聊天记录顶部", "聊天记录底部").forEach { pos ->
-                            DropdownMenuItem(text = { Text(pos, fontSize = 12.sp) }, onClick = { onUpdate(entry.copy(position = pos)); positionMenu = false })
+                Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("插入位置", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                    Box {
+                        OutlinedButton(onClick = { positionMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp), modifier = Modifier.fillMaxWidth().height(34.dp)) {
+                            Text(entry.position, fontSize = 10.sp, maxLines = 1)
+                            Icon(Icons.Outlined.ArrowDropDown, null, modifier = Modifier.size(14.dp))
+                        }
+                        DropdownMenu(expanded = positionMenu, onDismissRequest = { positionMenu = false }) {
+                            listOf("角色定义之前", "角色定义之后", "作者注释之前", "作者注释之后", "聊天记录顶部", "聊天记录底部").forEach { pos ->
+                                DropdownMenuItem(text = { Text(pos, fontSize = 12.sp) }, onClick = { onUpdate(entry.copy(position = pos)); positionMenu = false })
+                            }
                         }
                     }
                 }
-                CompactNumberField("深度", entry.depth, modifier = Modifier.width(75.dp)) { onUpdate(entry.copy(depth = it)) }
-                CompactNumberField("顺序", entry.order, modifier = Modifier.width(78.dp)) { onUpdate(entry.copy(order = it)) }
+                CompactNumberField("深度", entry.depth, modifier = Modifier.weight(0.65f)) { onUpdate(entry.copy(depth = it)) }
+                CompactNumberField("顺序", entry.order, modifier = Modifier.weight(0.75f)) { onUpdate(entry.copy(order = it)) }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("操作", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 Spacer(Modifier.weight(1f))
                 if (manualSort) {
                     var dragDistance by remember(entry.id) { mutableFloatStateOf(0f) }
@@ -515,9 +521,6 @@ private fun WorldbookEntryCard(
                             }
                     )
                 }
-                IconButton(onClick = onMove, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.DriveFileMove, "复制到其他世界书", modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = onCopy, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.ContentCopy, "复制", modifier = Modifier.size(18.dp)) }
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.DeleteOutline, "删除", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) }
             }
 
             if (expanded) {
@@ -563,12 +566,12 @@ private fun RowScope.SmallActionButton(label: String, icon: androidx.compose.ui.
 
 @Composable
 private fun CompactNumberField(label: String, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         BasicTextField(
             value = value,
             onValueChange = { if (it.all(Char::isDigit)) onChange(it) },
-            modifier = Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)).padding(horizontal = 6.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)).padding(horizontal = 6.dp, vertical = 8.dp),
             singleLine = true,
             textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
         )
