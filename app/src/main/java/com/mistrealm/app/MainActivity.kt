@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mistrealm.designsystem.MistRealmTheme
+import com.mistrealm.designsystem.MistRealmCard
+import com.mistrealm.designsystem.MistRealmSectionHeader
 
 private enum class Destination(val title: String, val icon: ImageVector) {
     Presets("预设", Icons.Outlined.Tune),
@@ -85,7 +87,7 @@ private fun NavigationRailRow(selected: Destination?, onSelect: (Destination) ->
     Row(Modifier.fillMaxWidth().padding(horizontal = 7.dp).height(62.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         Destination.entries.forEach { item ->
             val active = selected == item
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable { onSelect(item) }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (active) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.52f) else Color.Transparent).clickable { onSelect(item) }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(item.icon, item.title, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
                 Spacer(Modifier.height(3.dp))
                 Text(item.title, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -186,10 +188,12 @@ private fun ChatScreen(character: DemoCharacter, onBack: () -> Unit) {
 @Composable
 private fun ModulePlaceholder(destination: Destination) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(destination.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("这里将用于管理${destination.title}。当前为 Alpha 工程骨架，功能会按开发计划逐步接入。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        MistRealmSectionHeader(
+            title = destination.title,
+            subtitle = "这里将用于管理${destination.title}。当前为 Alpha 工程骨架，功能会按开发计划逐步接入。"
+        )
+        MistRealmCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(destination.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.width(14.dp))
                 Column {
@@ -204,9 +208,9 @@ private fun ModulePlaceholder(destination: Destination) {
 @Composable
 private fun SettingsScreen(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("设置", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        MistRealmSectionHeader(title = "设置", subtitle = "调整雾境的显示与使用体验")
+        MistRealmCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.DarkMode, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
