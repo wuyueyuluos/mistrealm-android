@@ -71,7 +71,6 @@ internal fun WorldbookScreen() {
     }
     var movingEntry by remember { mutableStateOf<WorldbookEntryUi?>(null) }
     var moveTarget by remember { mutableStateOf<String?>(null) }
-    var deleteEntry by remember { mutableStateOf<WorldbookEntryUi?>(null) }
     var showCreateBook by remember { mutableStateOf(false) }
     var showDeleteBookConfirm by remember { mutableStateOf(false) }
     var newBookName by remember { mutableStateOf("") }
