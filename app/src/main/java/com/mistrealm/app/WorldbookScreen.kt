@@ -472,7 +472,7 @@ private fun WorldbookEntryCard(
                                 if (dragDistance > threshold) { onMoveDown(); dragDistance = 0f }
                                 else if (dragDistance < -threshold) { onMoveUp(); dragDistance = 0f }
                             })
-                        }
+                        })
                 }
                 var positionMenu by remember(entry.id) { mutableStateOf(false) }
                 Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
